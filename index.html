@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>My 30-Day Growth Tracker</title>
+<style>
+:root{font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#172033;background:#f3f6fb}
+*{box-sizing:border-box}body{margin:0;padding:18px}.app{max-width:850px;margin:auto}
+header,.panel{background:white;border:1px solid #e5eaf2;border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 4px 18px #1720330a}
+h1{margin:0 0 5px;font-size:25px}p{color:#687386;margin:5px 0 0}.stats{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:16px}
+.stat{background:#f2f6fb;padding:14px;border-radius:13px}.stat strong{display:block;font-size:25px}
+progress{width:100%;height:12px;margin-top:12px;accent-color:#16a36a}
+.days{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;margin-top:12px}
+.day{border:0;border-radius:10px;padding:11px 3px;background:#edf1f7;color:#263247;font-weight:700;cursor:pointer}
+.day.active{background:#245cdb;color:white}.day small{display:block;font-weight:500;font-size:10px;margin-top:3px}
+.row{display:flex;align-items:center;gap:10px;padding:12px 0;border-bottom:1px solid #edf0f5}.row:last-child{border:0}
+.row input[type=checkbox]{width:21px;height:21px;accent-color:#16a36a}.row input[type=text]{flex:1;min-width:0}
+input[type=text],textarea{width:100%;padding:11px;border:1px solid #d9e0eb;border-radius:10px;font:inherit}
+textarea{min-height:85px;resize:vertical}.muted{font-size:13px;color:#687386}
+button{font:inherit;cursor:pointer}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.action{border:0;border-radius:10px;padding:10px 14px;background:#245cdb;color:white;font-weight:650}
+.secondary{background:#edf1f7;color:#263247}.danger{background:#fff0f0;color:#b42318}
+label{font-weight:650}.editgrid{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+.week{margin:10px 0}.bar{height:8px;background:#edf1f7;border-radius:20px;overflow:hidden}.bar span{display:block;height:100%;background:#16a36a}
+@media(max-width:480px){body{padding:10px}.days{gap:5px}.day{padding:9px 1px}.day small{font-size:9px}}
+</style>
+<meta name="theme-color" content="#245cdb">
+<meta name="description" content="VEER 30 Day Challenge - personal habit and growth tracker">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+
+</head>
+<body><main class="app">
+<header>
+<h1>🚀 My 30-Day Growth Tracker</h1><p>Edit your habits, mark daily progress, and build consistency.</p>
+<div class="stats"><div class="stat"><span class="muted">Overall progress</span><strong id="percent">0%</strong></div><div class="stat"><span class="muted">Tasks completed</span><strong id="count">0 / 180</strong></div></div>
+<progress id="progress" value="0" max="180"></progress>
+</header>
+<section class="panel"><label>Choose a day</label><div class="days" id="days"></div></section>
+<section class="panel">
+<div class="editgrid"><div><h2 id="dayTitle" style="margin:0">Day 1</h2><p class="muted">Tick a habit when you finish it.</p></div><span id="dayCount" class="muted">0/6 done</span></div>
+<div id="habits"></div>
+<div class="actions"><button class="action secondary" id="prev">← Previous</button><button class="action" id="next">Next →</button></div>
+</section>
+<section class="panel">
+<h2 style="margin-top:0">✏️ Customize your habits</h2><p class="muted">Change the names below to anything you want. Your tracker will update automatically.</p>
+<div id="editHabits"></div>
+<div class="actions"><button class="action secondary" id="add">+ Add habit</button><button class="action" id="saveNames">Save habit names</button></div>
+</section>
+<section class="panel">
+<h2 style="margin-top:0">Daily reflection</h2><textarea id="reflection" placeholder="What went well today? What will I improve tomorrow?"></textarea>
+<h2>My main goal</h2><input id="goal" type="text" value="Become disciplined and consistent">
+<div class="actions"><button class="action" id="export">Download my progress (.json)</button><button class="action secondary" id="backup">Copy progress summary</button><button class="action danger" id="reset">Reset all progress</button></div>
+<p class="muted">Progress saves automatically in this browser on this device. Use Download to keep a backup.</p>
+</section>
+<section class="panel"><h2 style="margin-top:0">Weekly progress</h2><div id="weeks"></div></section>
+</main>
+<script>
+const KEY='growthTracker30_v1';
+let data=JSON.parse(localStorage.getItem(KEY)||'null')||{habits:['JEE preparation','NDA preparation','Complete lecture target','Sprint & fitness','Coding practice','Sleep on time'],checks:{},notes:{},goal:'Become disciplined and consistent'};
+let day=1;
+const $=id=>document.getElementById(id);
+function save(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function doneFor(d){return data.checks[d]||[]}
+function render(){
+ const total=30*data.habits.length,done=Object.values(data.checks).reduce((n,a)=>n+a.filter(Boolean).length,0),pct=total?Math.round(done/total*100):0;
+ $('percent').textContent=pct+'%';$('count').textContent=`${done} / ${total}`;$('progress').max=total||1;$('progress').value=done;
+ $('days').innerHTML=Array.from({length:30},(_,i)=>{let d=i+1,n=doneFor(d).filter(Boolean).length;return `<button class="day ${day===d?'active':''}" data-day="${d}">${d}<small>${n}/${data.habits.length}</small></button>`}).join('');
+ $('dayTitle').textContent='Day '+day;$('dayCount').textContent=doneFor(day).filter(Boolean).length+'/'+data.habits.length+' done';
+ $('habits').innerHTML=data.habits.map((h,i)=>`<label class="row"><input type="checkbox" data-check="${i}" ${doneFor(day)[i]?'checked':''}><span style="flex:1">${escapeHtml(h)}</span></label>`).join('');
+ $('editHabits').innerHTML=data.habits.map((h,i)=>`<div class="row"><input type="text" data-name="${i}" value="${escapeAttr(h)}" aria-label="Habit ${i+1}"><button class="action danger" data-remove="${i}" title="Remove habit">Remove</button></div>`).join('');
+ $('reflection').value=data.notes[day]||'';$('goal').value=data.goal;
+ $('weeks').innerHTML=Array.from({length:5},(_,w)=>{let s=w*7+1,e=Math.min(30,s+6),n=0;for(let d=s;d<=e;d++)n+=doneFor(d).filter(Boolean).length;let max=(e-s+1)*data.habits.length,p=max?Math.round(n/max*100):0;return `<div class="week"><div style="display:flex;justify-content:space-between"><b>Week ${w+1}</b><span class="muted">${n}/${max} · ${p}%</span></div><div class="bar"><span style="width:${p}%"></span></div></div>`}).join('');
+ $('prev').disabled=day===1;$('next').disabled=day===30;
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function escapeAttr(s){return escapeHtml(s)}
+$('days').addEventListener('click',e=>{let b=e.target.closest('[data-day]');if(b){day=+b.dataset.day;render()}});
+$('habits').addEventListener('change',e=>{if(e.target.dataset.check!==undefined){let a=doneFor(day).slice();a[+e.target.dataset.check]=e.target.checked;data.checks[day]=a;save()}});
+$('editHabits').addEventListener('click',e=>{let b=e.target.closest('[data-remove]');if(b){let i=+b.dataset.remove;if(data.habits.length<=1){alert('Keep at least one habit.');return}data.habits.splice(i,1);Object.keys(data.checks).forEach(k=>data.checks[k].splice(i,1));save()}});
+$('saveNames').onclick=()=>{document.querySelectorAll('[data-name]').forEach(el=>{data.habits[+el.dataset.name]=el.value.trim()||'New habit'});save()};
+$('add').onclick=()=>{if(data.habits.length>=12){alert('Maximum 12 habits.');return}data.habits.push('New habit');Object.keys(data.checks).forEach(k=>data.checks[k].push(false));save()};
+$('prev').onclick=()=>{day=Math.max(1,day-1);render()};$('next').onclick=()=>{day=Math.min(30,day+1);render()};
+$('reflection').oninput=e=>{data.notes[day]=e.target.value;localStorage.setItem(KEY,JSON.stringify(data))};
+$('goal').onchange=e=>{data.goal=e.target.value;localStorage.setItem(KEY,JSON.stringify(data))};
+$('export').onclick=()=>{let blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='my-30-day-tracker-backup.json';a.click();URL.revokeObjectURL(a.href)};
+$('backup').onclick=()=>{let t=`30-Day Growth Tracker\nGoal: ${data.goal}\n`+data.habits.map((h,i)=>h+': '+Array.from({length:30},(_,d)=>doneFor(d+1)[i]?d+1:null).filter(Boolean).join(', ')).join('\n');navigator.clipboard?.writeText(t).then(()=>alert('Summary copied!')).catch(()=>alert(t))};
+$('reset').onclick=()=>{if(confirm('Reset all 30 days, habits and reflections?')){data={habits:['JEE preparation','NDA preparation','Complete lecture target','Sprint & fitness','Coding practice','Sleep on time'],checks:{},notes:{},goal:'Become disciplined and consistent'};day=1;save()}};
+render();
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js').catch(err => console.warn('PWA offline setup:', err));
+  });
+}
+</script>
+
+</body></html>
