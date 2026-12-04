@@ -1,7 +1,7 @@
 {
   "id": "./",
   "name": "VEER 30 Day Challenge",
-  "short_name": "VEER Tracker",
+  "short_name": "Tracker",
   "description": "Your personal 30-day habit, study, fitness and growth tracker.",
   "start_url": "./",
   "scope": "./",
